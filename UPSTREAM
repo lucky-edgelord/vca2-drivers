@@ -1,0 +1,3 @@
+upstream: https://github.com/OpenVisualCloud/VCAC-SW
+commit:   d1ac0e0adac548297ed081ddcf3b6e4b270e40dd (2021-02-26)
+imported: modules/ apps/ LICENSE (as LICENSE.upstream), unmodified except removal of prebuilt modules/vca/bus/vop_bus.ko.unsigned
