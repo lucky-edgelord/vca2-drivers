@@ -1,6 +1,10 @@
 # vca2-drivers
 
-Port of the Intel VCA2 (VCA1585LMV) host stack from OpenVisualCloud/VCAC-SW (PLX87xx NTB, VOP, vca_virtio, vca_csm, vca_mgr, vcactl) to Ubuntu 22.04.5 (5.15 GA / 6.8 HWE kernels).
+Intel VCA2 (VCA1585LMV) host and node stack from OpenVisualCloud/VCAC-SW, ported to Ubuntu 22.04 (Linux 5.15).
 
-- `UPSTREAM`: the imported upstream revision
-- `docs/PORTING_MATRIX.md`: Phase 1 audit of every build break against real 22.04 headers
+- **`agent_install.md`**: point an AI agent with a shell on the host at this file and it does the full bring-up, with safety rules and stop points.
+- `docs/BRINGUP.md`: the same steps written for a person.
+- `docs/PORTING_MATRIX.md`: what was changed and why, and what has been tested.
+- `tools/vca-bringup.sh`: preflight, build, install, staged load, rollback.
+- `tools/build-node-image.sh`: builds a bootable Ubuntu 22.04 image for the three Xeon nodes.
+- `UPSTREAM`: the imported upstream revision.

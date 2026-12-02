@@ -143,3 +143,19 @@ Behavioural notes from the port:
   - The ioctl headers come straight from `modules/`, so they match the kernel modules by construction.
 - `vop_debugfs.c`: removed three always-true array NULL checks (gcc ≥ 12 `-Waddress`). Modules are now clean on 5.15 with gcc-11 **and** gcc-13.
 - `tools/vca-bringup.sh` (runbook: `docs/BRINGUP.md`): build/install/uninstall was tested end-to-end in a sandbox against 5.15.0-204 headers. `modprobe --show-depends plx87xx` resolves the full chain, and uninstall leaves only the `vcausers` group and depmod indexes behind. Loading on real hardware is untested.
+
+## Status (node image + runtime validation)
+
+- `tools/build-node-image.sh` builds upstream's "volatile-bm" layout. That is a bare FAT image containing:
+  - standalone GRUB `EFI/BOOT/BOOTX64.EFI`, whose memdisk config loads `(hd0)/grub.cfg`
+  - `vmlinuz-<kver>`
+  - `vca_initramfs.img`, which is the whole jammy rootfs as a zstd cpio (upstream's NOLOOP variant: `/init` → systemd, running from tmpfs)
+
+  Node configuration mirrors upstream `vca_setup.sh card` and `archive_scripts`: card softdep, `97-eth_up.rules` → `vca_eth_cfg.sh`, `vca_agent.service`, `e1000e` blacklist, `net.ifnames=0`.
+- **QEMU/OVMF validation on Ubuntu's real `5.15.0-204-generic` kernel:** the image boots through GRUB into the kernel and initramfs. Inside it, every module was `insmod`ed and then `rmmod`ed:
+  - host set: 17 modules
+  - node set: 15 modules
+  - result: 0 failures, 0 left loaded, no `WARNING`/`BUG`/`Call Trace`/unknown symbols
+- `vca_csm` and `vca_csa` both register class `vca`, so they are mutually exclusive (host vs node), the same as upstream.
+- Not testable here: the full `debootstrap` rootfs (the sandbox's tar policy rejects absolute symlinks), and everything involving the real card.
+- Open risk: the LBP ramdisk path has no explicit size cap in the driver, but the node BIOS may have one. Upstream images were roughly 200–400 MB. If a boot fails during transfer, trim the rootfs.

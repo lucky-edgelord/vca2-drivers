@@ -37,13 +37,15 @@ sudo tools/vca-bringup.sh load-hw
 ```
 This loads `plx87xx_dma` and then `plx87xx`, and shows which PCI functions each driver bound and the `vcactl status` output. Expected result: three nodes, each reporting a BIOS state (e.g. `bios_up`/`bios_ready`).
 
-## 5. Boot a node and test the network
-Node OS images are a separate step (not built yet). Once you have one:
+## 5. Build the node OS image and boot the nodes
 ```bash
-vcactl boot 0 0 <image>      # card 0, cpu 0
-vcactl wait 0 0
-sudo tools/vca-bringup.sh netcheck   # pings 172.32.{1,2,3}.1
+sudo tools/build-node-image.sh          # ~5-15 min, output in build/node-image/
+IMG=$(ls build/node-image/vca_node_ubuntu22.04_k*.img)
+for n in 0 1 2; do vcactl boot 0 $n "$IMG" && vcactl wait 0 $n; done
+sudo tools/vca-bringup.sh netcheck      # pings 172.32.{1,2,3}.1
+ssh root@172.32.1.1
 ```
+The image runs Ubuntu 22.04 on the same 5.15 kernel as the host, entirely from RAM, so nothing persists across node reboots. It uses the same 18 modules, loading `vca_csa` instead of the host-only `vca_csm`/`vca_mgr*`. Root login is by your SSH key; pass `--root-password` to also allow a password.
 
 ## Rollback
 ```bash
