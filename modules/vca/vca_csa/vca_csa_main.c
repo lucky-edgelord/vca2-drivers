@@ -132,7 +132,7 @@ static int __init vca_csa_init(void)
 		goto finish;
 	}
 
-	g_vca_csa_class = class_create(THIS_MODULE, vca_csa_driver_name);
+	g_vca_csa_class = vca_class_create(vca_csa_driver_name);
 	if (IS_ERR(g_vca_csa_class)) {
 		ret = PTR_ERR(g_vca_csa_class);
 		pr_err("class_create failed ret %d\n", ret);

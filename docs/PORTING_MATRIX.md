@@ -118,3 +118,19 @@ This is the biggest rewrite. Block-layer churn between 5.3 and 6.8 is large.
 2. bus → vca_virtio → vop → vca_csm/mgr/mgr_extd/csa → plx87xx_dma → plx87xx. These cover everything needed for vcactl + virtio-net.
 3. blockio last (only needed for `vcactl blockio`/virtio-blk boot, and it's the largest rewrite).
 4. Gate: zero errors and zero warnings with `-Werror` on both 5.15/gcc-11 and 6.8/gcc-12, then `modinfo` + `modpost` with no unresolved symbols.
+
+## Status (Phase 2/3)
+
+| Target | Result |
+|---|---|
+| 5.15.0-204-generic / gcc-11 (primary) | **18/18 modules, 0 errors, 0 warnings with `-Werror`**, no unresolved symbols at modpost |
+| 6.8.0-149 HWE / gcc-12 | All API breaks fixed; ~40 `-Wmissing-prototypes`/`-Waddress` lint items remain (deferred) |
+
+Build: `make -C modules` (defaults to the running kernel), or `tools/build-check.sh /lib/modules/$(uname -r)/build`.
+
+Behavioural notes from the port:
+- `vcablkfe`: the legacy `alloc_disk` + `blk_mq_init_sq_queue` path is now `blk_mq_alloc_tag_set` + `blk_mq_alloc_disk`, keeping the same depth (128), flags and minors. The tag set is now freed on destroy (upstream leaked it), and `add_disk()` failure is propagated.
+- `vcablk_bckend`: `set_fs(KERNEL_DS)` is removed; file I/O goes straight through `kernel_read`/`kernel_write`.
+- `plx87xx` LBP set-time still sends milliseconds in the same bitfield; only the internal conversion changed (`timespec64`).
+- `plx87xx` probe sets only the streaming DMA mask (`dma_set_mask`), as upstream did. `plx87xx_dma` sets both.
+- Pre-existing quirk, left as-is: `vcablk_bcknd_media.c` uses `memcpy_toio` for the read direction on RAM-backed media (harmless on x86).

@@ -83,7 +83,7 @@ vcablk_bcknd_try_stop_frontend(struct vcablk_bcknd_dev * bdev, int disk_id, bool
 			struct vcablk_device_ctrl *devp =
 					&bdev->dev_pages_remapped->devs[disk_id];
 			if (bdev->dev_pages_remapped->devs[disk_id].command)
-				pr_warning("%s %s: TASK %u IN PROGRESS DISK_ID %i!!!\n",
+				pr_warn("%s %s: TASK %u IN PROGRESS DISK_ID %i!!!\n",
 						__func__, bdev->dev_name,
 						bdev->dev_pages_remapped->devs[disk_id].command,
 						disk_id);
@@ -140,7 +140,7 @@ vcablk_bcknd_try_destroy_frontend(struct vcablk_bcknd_dev * bdev, int disk_id)
 	if (bdev->dev_pages_remapped) {
 		struct vcablk_device_ctrl *devp = &bdev->dev_pages_remapped->devs[disk_id];
 		if (bdev->dev_pages_remapped->devs[disk_id].command)
-			pr_warning("%s %s: TASK %u IN PROGRESS DISK_ID %i!!!\n", __func__,
+			pr_warn("%s %s: TASK %u IN PROGRESS DISK_ID %i!!!\n", __func__,
 					bdev->dev_name,
 					bdev->dev_pages_remapped->devs[disk_id].command, disk_id);
 
@@ -349,7 +349,7 @@ vcablk_bcknd_ftb_work(struct work_struct *work)
 
 	num_devices = dev_pages->num_devices;
 	if (num_devices > vcablk_bcknd_max_dev) {
-		pr_warning("%s %s: Dev page 0x%p, num of devices %u more that maximum %u\n"
+		pr_warn("%s %s: Dev page 0x%p, num of devices %u more that maximum %u\n"
 				, __func__, bdev->dev_name, dev_pages, num_devices, vcablk_bcknd_max_dev);
 		num_devices = vcablk_bcknd_max_dev;
 	}
@@ -454,7 +454,7 @@ int vcablk_bcknd_add_to_devpage(struct vcablk_bcknd_dev *bdev,
 	}
 
 	if (dev_page->devs[disk_id].command)
-		pr_warning("%s %s: TASK %u IN PROGRESS DISK_ID %i!!!\n", __func__, bdev->dev_name,
+		pr_warn("%s %s: TASK %u IN PROGRESS DISK_ID %i!!!\n", __func__, bdev->dev_name,
 				dev_page->devs[disk_id].command, disk_id);
 
 	if (!bckd) {
@@ -514,7 +514,7 @@ static long vcablk_bcknd_ioctl (struct file *file, unsigned int cmd,
 		struct vcablk_disk_info_desc *desc =
 				vmalloc(sizeof (struct vcablk_disk_info_desc));
 		if (!desc) {
-			pr_warning("%s %s: Can not alloc memory\n", __func__, bdev->dev_name);
+			pr_warn("%s %s: Can not alloc memory\n", __func__, bdev->dev_name);
 			err = -EFAULT;
 			break;
 		}
@@ -557,17 +557,17 @@ static long vcablk_bcknd_ioctl (struct file *file, unsigned int cmd,
 		struct vcablk_disk_open_desc *desc =
 				vmalloc(sizeof (struct vcablk_disk_open_desc));
 		if (!desc) {
-			pr_warning("%s %s: Can not alloc memory\n",__func__, bdev->dev_name);
+			pr_warn("%s %s: Can not alloc memory\n",__func__, bdev->dev_name);
 			err = -EFAULT;
 			break;
 		}
-		pr_warning("%s %s: VCA_BLK_OPEN_DISC...\n", __func__, bdev->dev_name);
+		pr_warn("%s %s: VCA_BLK_OPEN_DISC...\n", __func__, bdev->dev_name);
 		if (copy_from_user(desc, argp, sizeof(struct vcablk_disk_open_desc))) {
 			err = -EFAULT;
 		} else if (desc->disk_id >= vcablk_bcknd_max_dev) {
 			err = -EINVAL;
 		} else {
-			pr_warning("%s  %s: Create device id %i, type %i,"
+			pr_warn("%s  %s: Create device id %i, type %i,"
 					" mode 0x%x, size: %llu, path %s\n",__func__, bdev->dev_name, desc->disk_id,
 					desc->type, desc->mode, desc->size, desc->file_path);
 
@@ -579,7 +579,7 @@ static long vcablk_bcknd_ioctl (struct file *file, unsigned int cmd,
 						"%i error %i\n", __func__, bdev->dev_name, desc->disk_id, err);
 				}
 			} else {
-				pr_warning("%s %s: Unknown type\n",__func__, bdev->dev_name);
+				pr_warn("%s %s: Unknown type\n",__func__, bdev->dev_name);
 				err = -EINVAL;
 			}
 		}
@@ -591,7 +591,7 @@ static long vcablk_bcknd_ioctl (struct file *file, unsigned int cmd,
 		if (copy_from_user(&id, argp, sizeof(id))) {
 			err = -EFAULT;
 		} else {
-			pr_warning("%s %s: VCA_BLK_CLOSE_DISC %u\n", __func__, bdev->dev_name, id);
+			pr_warn("%s %s: VCA_BLK_CLOSE_DISC %u\n", __func__, bdev->dev_name, id);
 			if (id >= vcablk_bcknd_max_dev) {
 				pr_err("%s %s: Wronk ID %i\n", __func__, bdev->dev_name, id);
 				err = -EINVAL;

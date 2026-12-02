@@ -445,7 +445,7 @@ static int __init vca_csm_init(void)
 		goto finish;
 	}
 
-	g_vca_csm_class = class_create(THIS_MODULE, vca_csm_driver_name);
+	g_vca_csm_class = vca_class_create(vca_csm_driver_name);
 	if (IS_ERR(g_vca_csm_class)) {
 		ret = PTR_ERR(g_vca_csm_class);
 		pr_err("class_create failed ret %d\n", ret);

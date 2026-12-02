@@ -25,6 +25,7 @@
 #include <linux/version.h>
 #include <linux/idr.h>
 #include <linux/dma-mapping.h>
+#include <linux/dma-map-ops.h>
 
 #include "vop_bus.h"
 
@@ -100,9 +101,9 @@ static int vop_dev_match(struct device *dv, struct device_driver *dr)
 	return 0;
 }
 
-static int vop_uevent(struct device *dv, struct kobj_uevent_env *env)
+static int vop_uevent(VCA_UEVENT_CONST struct device *dv, struct kobj_uevent_env *env)
 {
-	struct vop_device *dev = dev_to_vop(dv);
+	struct vop_device *dev = dev_to_vop((struct device *)dv);
 
 	return add_uevent_var(env, "MODALIAS=vop:d%08Xv%08X",
 			      dev->id.device, dev->id.vendor);
@@ -121,13 +122,12 @@ static int vop_dev_probe(struct device *d)
 	return err;
 }
 
-static int vop_dev_remove(struct device *d)
+static void vop_dev_remove(struct device *d)
 {
 	struct vop_device *dev = dev_to_vop(d);
 	struct vop_driver *drv = drv_to_vop(dev->dev.driver);
 
 	drv->remove(dev);
-	return 0;
 }
 
 static struct bus_type vop_bus = {
@@ -184,7 +184,9 @@ vop_register_device(struct device *pdev, int id,
 	vdev->dev.parent = pdev;
 	vdev->id.device = id;
 	vdev->id.vendor = VOP_DEV_ANY_ID;
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 13, 0)
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
+	set_dma_ops(&vdev->dev, dma_ops);
+#elif LINUX_VERSION_CODE >= KERNEL_VERSION(4, 13, 0)
 	vdev->dev.dma_ops = dma_ops;
 #elif defined(VCA_USE_DEVICE_RH_INSTEAD_OF_ARCHDATA)
 	device_rh_alloc(&vdev->dev);

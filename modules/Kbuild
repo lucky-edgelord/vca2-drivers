@@ -1,6 +1,5 @@
-# COSAI BEGIN BLOCK
+# Warnings are errors by default; override with KERNWARNFLAGS= for triage.
 KERNWARNFLAGS ?= -Werror
-# COSAI END BLOCK -
 
 not-y := n
 not-n := y
@@ -10,9 +9,8 @@ m-not-n := m
 ifeq ($(CONFIG_X86_VCAPCI),)
 CONFIG_X86_VCAPCI := n
 endif
-ifeq ($(CONFIG_X86_VCAPCI)$(VCA_CARD_ARCH),n)
-$(error building for host, but $$(VCA_CARD_ARCH) is unset)
-endif
+# Host builds historically passed VCA_CARD_ARCH=l1om; make that the default.
+VCA_CARD_ARCH ?= l1om
 ifneq ($(VCA_CARD_ARCH),$(firstword $(filter l1om k1om,$(VCA_CARD_ARCH))))
 $(error $$(VCA_CARD_ARCH) must be l1om or k1om)
 endif
@@ -27,9 +25,9 @@ subdir-ccflags-y += -O2
 # Makes it easy to inject "-Werror" from the environment
 subdir-ccflags-y += $(KERNWARNFLAGS)
 
-# COSAI BEGIN BLOCK
-subdir-ccflags-y += -I$(M)/../cosai
-# COSAI END BLOCK -
+# Vendored forwarding headers (linux/vop_bus.h etc.) and compat shims.
+subdir-ccflags-y += -I$(M)/include
+subdir-ccflags-y += -include $(M)/include/vca_compat.h
 
 # Pass some ifdefs to configure build a little
 #subdir-ccflags-y += -DLBP_PROTOCOL_ON
@@ -62,9 +60,7 @@ subdir-ccflags-$(not-$(CONFIG_X86_VCAPCI)) += -DHOST -DUSE_VCONSOLE
 # always set? what's this thing's purpose?
 subdir-ccflags-y += -D__LINUX_GPL__ -D_MODULE_SCIF_
 
-subdir-ccflags-y += -I$(M)/include
-
-subdir-ccflags-y += -fstack-protector -O2 -D_FORTIFY_SOURCE=2 -Wformat
+subdir-ccflags-y += -Wformat
 ldflags-y += -z noexecstack -z relro -z now
 
 obj-$(CONFIG_X86_VCAPCI) += vca/bus/

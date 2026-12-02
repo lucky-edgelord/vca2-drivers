@@ -19,6 +19,7 @@
  *
  */
 
+#include <linux/dma-map-ops.h>
 #include "plx_device.h"
 #include "plx_hw.h"
 
@@ -46,7 +47,7 @@ _plx_dma_map_page(struct device *dev, struct page *page,
 	struct plx_device *xdev = vpdev_to_xdev(vpdev);
 
 	(void) sizeof(attrs);
-	return pci_map_single(xdev->pdev, va, size, dir);
+	return dma_map_single(&xdev->pdev->dev, va, size, dir);
 }
 
 static void
@@ -58,7 +59,7 @@ _plx_dma_unmap_page(struct device *dev, dma_addr_t dma_addr,
 	struct plx_device *xdev = vpdev_to_xdev(vpdev);
 
 	(void) sizeof(attrs);
-	pci_unmap_single(xdev->pdev, dma_addr, size, dir);
+	dma_unmap_single(&xdev->pdev->dev, dma_addr, size, dir);
 }
 
 struct dma_map_ops _plx_dma_ops = {

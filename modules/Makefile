@@ -9,6 +9,12 @@ export VCASS_BUILDNO := $(VCASS_BUILDNO)
 export VCASS_BUILTBY := $(shell echo "`whoami`@`uname -n`")
 export VCASS_BUILTON := $(shell date +'%F %T %z')
 
+# Defaults: build against the running kernel. Override with
+#   make KERNEL_SRC=/path/to/linux-headers-x.y.z KERNEL_VERSION=x.y.z
+KERNEL_VERSION ?= $(shell uname -r)
+KERNEL_SRC ?= /lib/modules/$(KERNEL_VERSION)/build
+VCA_CARD_ARCH ?= l1om
+PARALLEL ?= $(shell nproc)
 export KERNEL_VERSION
 export KERNEL_SRC
 
@@ -34,12 +40,15 @@ services_dir = $(systemd_dir)/system
 # $(ARCH) it should support
 export VCA_CARD_ARCH
 
-.PHONY: all install modules
+.PHONY: all install modules clean
 .PHONY: modules_install conf_install dev_install kdev_install
 
 all: modules
 
 install: modules_install conf_install kdev_install
+
+clean:
+	$(MAKE) -C $(KERNEL_SRC) M=$(CURDIR) clean
 
 modules modules_install: %:
 	$(MAKE) -j $(PARALLEL) -C $(KERNEL_SRC) M=$(CURDIR) KERNELRELEASE=$(KERNELRELEASE) $* \

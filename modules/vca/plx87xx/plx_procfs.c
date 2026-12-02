@@ -56,12 +56,11 @@ static int release(struct inode* i, struct file* f)
 	return 0;
 }
 
-static const struct file_operations os_reboot=
+static const struct proc_ops os_reboot=
 {
-    .owner      = THIS_MODULE,
-    .open       = open,
-    .poll       = poll,
-    .release    = release
+    .proc_open    = open,
+    .proc_poll    = poll,
+    .proc_release = release
 };
 
 void plx_reboot_notify()

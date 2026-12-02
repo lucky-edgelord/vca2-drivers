@@ -1259,7 +1259,7 @@ unlock_ret:
 		mutex_unlock(&vi->vop_mutex);
 		mutex_unlock(&vdev->vdev_mutex);
 free_ret:
-		kzfree(dd_config);
+		kfree_sensitive(dd_config);
 		return ret;
 	}
 	case VCA_VIRTIO_COPY_DESC:

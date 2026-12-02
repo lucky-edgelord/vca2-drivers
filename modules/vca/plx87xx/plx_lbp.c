@@ -1041,7 +1041,7 @@ enum vca_lbp_retval plx_lbp_set_param(struct plx_device *xdev,
 			break;
 		case VCA_LBP_PARAM_i7_CMD_TIMEOUT_MS:
 			xdev->lbp.parameters.i7_cmd_timeout_ms = val;
-			/* fall through */
+			fallthrough;
 		case VCA_LBP_PARAM_i7_MAC_WRITE_TIMEOUT_MS:
 			xdev->lbp.parameters.i7_mac_write_timeout_ms = val;
 		default:
@@ -1352,7 +1352,7 @@ enum vca_lbp_retval plx_lbp_set_time(struct plx_device *xdev)
 	time.hour = curr_tm.tm_hour;
 	time.minutes = curr_tm.tm_min;
 	time.seconds = curr_tm.tm_sec;
-	time.miliseconds = ktime_to_timeval(t).tv_usec / 1000; // sub-second precision is unused elsewhere in code (and dmesg uses microseconds, not nanoseconds). Is it worth the added complexity compared to: 'curr_tm = rtc_ktime_to_tm(ktime_get_real());'?
+	time.miliseconds = (u32)(ktime_to_timespec64(t).tv_nsec / NSEC_PER_MSEC); // sub-second precision is unused elsewhere in code (and dmesg uses microseconds, not nanoseconds). Is it worth the added complexity compared to: 'curr_tm = rtc_ktime_to_tm(ktime_get_real());'?
 
 	dev_dbg(&xdev->pdev->dev, "Time to set is: year %d month %d day %d hour %d "
 		"min %d seconds %d miliseconds %d\n",
@@ -1423,7 +1423,7 @@ int plx_lbp_set_time_no_mutex(struct plx_device *xdev)
 	time.hour = curr_tm.tm_hour;
 	time.minutes = curr_tm.tm_min;
 	time.seconds = curr_tm.tm_sec;
-	time.miliseconds = ktime_to_timeval(t).tv_usec / 1000; // DEAR REVIEWERS: sub-second precision is unused elsewhere in code. Is it worth the added complexity compared to: 'curr_tm = rtc_ktime_to_tm(ktime_get_real());'?
+	time.miliseconds = (u32)(ktime_to_timespec64(t).tv_nsec / NSEC_PER_MSEC); // DEAR REVIEWERS: sub-second precision is unused elsewhere in code. Is it worth the added complexity compared to: 'curr_tm = rtc_ktime_to_tm(ktime_get_real());'?
 
 	dev_dbg(&xdev->pdev->dev, "Time to set is: year %d month %d day %d hour %d "
 		"min %d seconds %d miliseconds %d\n",

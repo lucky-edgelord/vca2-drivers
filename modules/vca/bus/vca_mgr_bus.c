@@ -100,9 +100,9 @@ static int vca_mgr_dev_match(struct device *dv, struct device_driver *dr)
 	return 0;
 }
 
-static int vca_mgr_uevent(struct device *dv, struct kobj_uevent_env *env)
+static int vca_mgr_uevent(VCA_UEVENT_CONST struct device *dv, struct kobj_uevent_env *env)
 {
-	struct vca_mgr_device *dev = dev_to_vca_mgr(dv);
+	struct vca_mgr_device *dev = dev_to_vca_mgr((struct device *)dv);
 
 	return add_uevent_var(env, "MODALIAS=vca_mgr:d%08Xv%08X",
 			      dev->id.device, dev->id.vendor);
@@ -121,13 +121,12 @@ static int vca_mgr_dev_probe(struct device *d)
 	return err;
 }
 
-static int vca_mgr_dev_remove(struct device *d)
+static void vca_mgr_dev_remove(struct device *d)
 {
 	struct vca_mgr_device *dev = dev_to_vca_mgr(d);
 	struct vca_mgr_driver *drv = drv_to_vca_mgr(dev->dev.driver);
 
 	drv->remove(dev);
-	return 0;
 }
 
 struct bus_type vca_mgr_bus = {

@@ -33,12 +33,15 @@
 #include <linux/init.h>
 #include <linux/kernel.h>
 #include <linux/hdreg.h>
-#include <linux/genhd.h>
 #include <linux/blkdev.h>
 #include <linux/kthread.h>
 #include <linux/version.h>
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5,1,16) || LINUX_VERSION_CODE == KERNEL_VERSION(4,18,0) // the blk_status_t actually appeared in 4.13.x
 	#include <linux/blk-mq.h>
+#endif
+
+#ifndef BLKDEV_MAX_RQ
+#define BLKDEV_MAX_RQ 128	/* removed from blkdev.h in 5.16; historical default */
 #endif
 
 #include "vcablk_common/vcablk_common.h"
@@ -108,6 +111,7 @@ struct vcablk_disk {
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5,1,16) || LINUX_VERSION_CODE == KERNEL_VERSION(4,18,0) // the blk_status_t actually appeared in 4.13.x
 	struct blk_mq_tag_set tag_set;
 #endif
+	bool tag_set_ready;                 /* tag_set allocated, must be freed */
 	bool gdisk_started;
 	bool read_only;
 	int dev_id;
@@ -657,10 +661,17 @@ vcablk_disk_ack_irq(int irq, void *data)
  * Open and close.
  */
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 5, 0)
+static int
+vcablk_disk_open(struct gendisk *gd, blk_mode_t mode)
+{
+	struct vcablk_disk *dev = gd->private_data;
+#else
 static int
 vcablk_disk_open(struct block_device *bdev, fmode_t mode)
 {
 	struct vcablk_disk *dev = bdev->bd_disk->private_data;
+#endif
 	pr_debug("%s:\n", __func__);
 	spin_lock_irq(&dev->lock);
 	dev->ref_cnt++;
@@ -668,8 +679,13 @@ vcablk_disk_open(struct block_device *bdev, fmode_t mode)
 	return 0;
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 5, 0)
+static void
+vcablk_disk_release(struct gendisk *disk)
+#else
 static void
 vcablk_disk_release(struct gendisk *disk, fmode_t mode)
+#endif
 {
 	struct vcablk_disk *dev = disk->private_data;
 	pr_debug("%s:\n", __func__);
@@ -737,8 +753,13 @@ vcablk_disk_stop(struct vcablk_disk *dev, bool force)
 			}
 		}
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0)
 		put_disk(dev->gdisk);
+#else
+		blk_cleanup_disk(dev->gdisk);	/* blk_mq_alloc_disk() owns the queue */
+#endif
 		dev->gdisk = NULL;
+		dev->queue = NULL;
 	}
 	flush_work(&dev->request_completion_work);
 
@@ -799,6 +820,11 @@ vcablk_disk_destroy(struct vcablk_disk *dev)
 	if (dev->queue) {
 		dev->queue = NULL;
 	}
+	/* Disk (and its queue) are gone after vcablk_disk_stop(). */
+	if (dev->tag_set_ready) {
+		blk_mq_free_tag_set(&dev->tag_set);
+		dev->tag_set_ready = false;
+	}
 	wmb();
 
 	dev->request_ring = NULL;
@@ -813,7 +839,12 @@ vcablk_disk_destroy(struct vcablk_disk *dev)
  */
 
 int
-vcablk_disk_ioctl (struct block_device *bdev, fmode_t mode,
+vcablk_disk_ioctl (struct block_device *bdev,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 5, 0)
+		blk_mode_t mode,
+#else
+		fmode_t mode,
+#endif
 		unsigned int cmd, unsigned long arg)
 {
 	int err = 0;
@@ -962,25 +993,32 @@ vcablk_disk_create(struct vcablk_dev* fdev, int uniq_id, size_t size, bool read_
 
 	init_waitqueue_head(&dev->request_event);
 
-	disk = dev->gdisk = alloc_disk(VCA_BLK_MINORS);
-	if (!disk) {
-		pr_err("%s: alloc_disk failure\n", __func__);
-		err = -ENOMEM;
+	/*
+	 * alloc_disk() + blk_mq_init_sq_queue() were removed in 5.15/5.14.
+	 * Equivalent single-queue setup with the same depth and flags.
+	 */
+	memset(&dev->tag_set, 0, sizeof(dev->tag_set));
+	dev->tag_set.ops = &_mq_ops;
+	dev->tag_set.nr_hw_queues = 1;
+	dev->tag_set.queue_depth = BLKDEV_MAX_RQ; // not a true limitation; queue_depth may be set bigger here
+	dev->tag_set.numa_node = NUMA_NO_NODE;
+	dev->tag_set.flags = BLK_MQ_F_SHOULD_MERGE;
+	err = blk_mq_alloc_tag_set(&dev->tag_set);
+	if (err) {
+		pr_err("%s: Can not allocate tag set %i\n", __func__, err);
 		goto err;
 	}
+	dev->tag_set_ready = true;
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5,1,16) || LINUX_VERSION_CODE == KERNEL_VERSION(4,18,0) // the blk_status_t actually appeared in 4.13.x
-	disk->queue = dev->queue = blk_mq_init_sq_queue(&dev->tag_set, &_mq_ops,
-											BLKDEV_MAX_RQ,
-											BLK_MQ_F_SHOULD_MERGE); // BLKDEV_MAX_RQ is not a true limitation; quepe_depth may be set bigger here
-#else
-	disk->queue = dev->queue = blk_init_queue(vcablk_disk_request_fn, &dev->lock);
-#endif
-	if (dev->queue == NULL) {
-		pr_err("%s: Can not allocate queue!\n", __func__);
-		err = -ENOMEM;
+	disk = blk_mq_alloc_disk(&dev->tag_set, dev);
+	if (IS_ERR(disk)) {
+		pr_err("%s: blk_mq_alloc_disk failure\n", __func__);
+		err = PTR_ERR(disk);
 		goto err;
 	}
+	dev->gdisk = disk;
+	dev->queue = disk->queue;
+	disk->minors = VCA_BLK_MINORS;
 
 	blk_queue_logical_block_size(dev->queue, dev->hardsect_size);
 	blk_queue_dma_alignment(dev->queue, 511);
@@ -1063,7 +1101,12 @@ vcablk_disk_start(struct vcablk_disk *dev)
 		dev->dev_id, dev->size_bytes, dev->sectors_num, dev->hardsect_size,
 		dev->geo.heads, dev->geo.sectors, dev->geo.cylinders);
 
-	add_disk(disk); /* THIS FUNCTION BLOCK context for few REQUESTS*/
+	err = add_disk(disk); /* THIS FUNCTION BLOCK context for few REQUESTS*/
+	if (err) {
+		pr_err("%s: add_disk failed dev_id %i err %i\n", __func__,
+			dev->dev_id, err);
+		goto err;
+	}
 	dev->gdisk_started = true;
 
 	pr_err("%s: Create disk END dev_id %i size  %lu sectors_num %u "

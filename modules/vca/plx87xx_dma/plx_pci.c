@@ -103,10 +103,7 @@ plxv_pci_probe(struct pci_dev *pdev, const struct pci_device_id *pdev_id)
 		rc = -ENOMEM;
 		goto done;
 	}
-	rc = pci_set_dma_mask(pdev, DMA_BIT_MASK(64));
-	if (rc)
-		goto done;
-	rc = pci_set_consistent_dma_mask(pdev, DMA_BIT_MASK(64));
+	rc = dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(64));
 	if (rc)
 		goto done;
 	dma_dev = plx_alloc_dma(pdev, iomap[0]);

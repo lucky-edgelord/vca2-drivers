@@ -440,12 +440,14 @@ static int plx_register_device(struct plx_device *xdev)
 					dev_warn( &xdev->pdev->dev, "device_create_file power_ok\n");
 				if (device_create_file(&xdev->pdev->dev, &id_led))
 					dev_warn(&xdev->pdev->dev, "device_create_file id-led\n");
-				} // fallthrough
+				}
+				fallthrough;
 			case VCA_FPGA_FAB1: {
 				static struct device_attribute const caterr_cpu = { { "caterr", S_IRUGO }, plx_show_caterr_cpu, NULL };
 				if( device_create_file( &xdev->pdev->dev, &caterr_cpu))
 					dev_warn( &xdev->pdev->dev, "device_create_file caterr\n");
-				} // fallthrough
+				}
+				fallthrough;
 			default: ;
 		}
 	} else {
@@ -745,7 +747,7 @@ static int plx_pci_device_init(struct pci_dev *pdev)
 		goto disable_device;
 	}
 
-	rc = pci_set_dma_mask(pdev, DMA_BIT_MASK(64));
+	rc = dma_set_mask(&pdev->dev, DMA_BIT_MASK(64));
 	if (rc) {
 		dev_err(&pdev->dev, "Cannot set DMA mask\n");
 		goto release_regions;
@@ -1102,7 +1104,7 @@ static int plx_probe(struct pci_dev *pdev,
 	case node_side:
 		if (xdev->rdp->flags.DontUseDma)
 			break;
-		// fallthrough
+		fallthrough;
 	case host_side:
 		if (plx_request_dma_chan(xdev)) {
 			xdev->dma_ch = NULL;

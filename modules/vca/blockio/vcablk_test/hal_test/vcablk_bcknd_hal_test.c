@@ -128,7 +128,7 @@ static void vcablk_bcknd_create_test_ram_disk(struct vcablk_bcknd_dev* bdev)
 	if (!bdev->device_array[diskid]) {
 		struct vcablk_disk_open_desc *desc = vmalloc(sizeof (struct vcablk_disk_open_desc));
 		if (!desc) {
-			pr_warning("vcablk_bcknd: %s Can not alloc memory\n", __func__);
+			pr_warn("vcablk_bcknd: %s Can not alloc memory\n", __func__);
 		} else {
 			desc->disk_id = diskid;
 			strcpy(desc->file_path, "RAM DISK");

@@ -24,21 +24,22 @@
  *
  */
 #include <linux/blkdev.h>
+#include <linux/fs.h>
+#include <linux/io.h>
 #include <linux/vmalloc.h>
 #include <linux/version.h>
 #include "vcablk_common/vcablk_common.h"
 #include "vcablk_bcknd_media.h"
 
+/*
+ * set_fs()/KERNEL_DS were removed from x86 in 5.10; kernel_read() and
+ * kernel_write() take kernel buffers directly, and filp_open() never
+ * needed the address-limit override.
+ */
 static struct file*
 file_open(const char* path, int flags, int rights)
 {
-	struct file* file = NULL;
-	mm_segment_t old_fs;
-	old_fs = get_fs();
-	set_fs(KERNEL_DS);
-	file = filp_open(path, flags | O_LARGEFILE, rights);
-	set_fs(old_fs);
-	return file;
+	return filp_open(path, flags | O_LARGEFILE, rights);
 }
 
 static void
@@ -51,36 +52,18 @@ static int
 file_read(struct file* file, unsigned long long offset, unsigned char* data,
 		unsigned int size)
 {
-	mm_segment_t old_fs;
-	int ret;
+	loff_t pos = offset;
 
-	old_fs = get_fs();
-	set_fs(KERNEL_DS);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 14, 20)
-	ret = kernel_read(file, data, size, &offset);
-#else
-	ret = vfs_read(file, data, size, &offset);
-#endif
-	set_fs(old_fs);
-	return ret;
+	return kernel_read(file, data, size, &pos);
 }
 
 static int
 file_write(struct file* file, unsigned long long offset, unsigned char* data,
 		unsigned int size)
 {
-	mm_segment_t old_fs;
-	int ret;
+	loff_t pos = offset;
 
-	old_fs = get_fs();
-	set_fs(KERNEL_DS);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 14, 20)
-	ret = kernel_write(file, data, size, &offset);
-#else
-	ret = vfs_write(file, data, size, &offset);
-#endif
-	set_fs(old_fs);
-	return ret;
+	return kernel_write(file, data, size, &pos);
 }
 
 static int
@@ -140,7 +123,7 @@ media_transfer_file(struct vcablk_media *media, unsigned long sector,
 	}
 
 	if (!likely(nbytes == nbytesdone)) {
-		pr_warning("%s: %s ERROR nbytes %lu nbytesdone %li\n",
+		pr_warn("%s: %s ERROR nbytes %lu nbytesdone %li\n",
 				media->file_path, __func__, nbytes, nbytesdone);
 	}
 
