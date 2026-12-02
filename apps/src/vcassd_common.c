@@ -157,7 +157,7 @@ char *readsysfs(const char *dir, const char *entry)
 	str_len = strlen(value) + 1;
 	string = malloc(str_len);
 	if (string)
-		STRCPY_S(string, value, str_len);
+		memcpy(string, value, str_len);	/* str_len includes the NUL */
 
 readsys_ret:
 	close(fd);

@@ -134,3 +134,12 @@ Behavioural notes from the port:
 - `plx87xx` LBP set-time still sends milliseconds in the same bitfield; only the internal conversion changed (`timespec64`).
 - `plx87xx` probe sets only the streaming DMA mask (`dma_set_mask`), as upstream did. `plx87xx_dma` sets both.
 - Pre-existing quirk, left as-is: `vcablk_bcknd_media.c` uses `memcpy_toio` for the read direction on RAM-backed media (harmless on x86).
+
+## Status (Phase 4/5)
+
+- `vcactl` + `vcactld` build with **0 errors/warnings** under upstream `-Wall -Werror` using gcc-11 against Ubuntu 22.04's Boost 1.74 (extracted from the jammy packages). Boost is linked statically.
+  - `CMakeLists.txt`: default `MODULES_SRC=../modules`, `OS=UBUNTU`, cmake ≥ 3.10, and `Boost_USE_STATIC_RUNTIME OFF`. Boost ≥ 1.70 CMake configs reject that setting, so upstream failed at configure time on 22.04.
+  - `vcactrl.cpp`: missing `<stdarg.h>`. `vcassd_common.c`: exact-size `strncpy` replaced by `memcpy` (gcc-11 `-Wstringop-truncation`).
+  - The ioctl headers come straight from `modules/`, so they match the kernel modules by construction.
+- `vop_debugfs.c`: removed three always-true array NULL checks (gcc ≥ 12 `-Waddress`). Modules are now clean on 5.15 with gcc-11 **and** gcc-13.
+- `tools/vca-bringup.sh` (runbook: `docs/BRINGUP.md`): build/install/uninstall was tested end-to-end in a sandbox against 5.15.0-204 headers. `modprobe --show-depends plx87xx` resolves the full chain, and uninstall leaves only the `vcausers` group and depmod indexes behind. Loading on real hardware is untested.

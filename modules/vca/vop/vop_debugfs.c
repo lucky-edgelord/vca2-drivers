@@ -170,7 +170,7 @@ static void vop_vring_info_show(struct seq_file *s, struct vring* v, const char 
 	if (!v->num)
 		return;
 
-	if (v->avail && v->avail->ring) {
+	if (v->avail) {
 		u16* ar = v->avail->ring;
 		for (i=0; i<v->num / 8; i++) {
 			seq_printf(s, "AVAIL[%04x:%04x] : %04x %04x %04x %04x %04x %04x %04x %04x",
@@ -187,7 +187,7 @@ static void vop_vring_info_show(struct seq_file *s, struct vring* v, const char 
 		}
 	}
 
-	if (v->used && v->used->ring) {
+	if (v->used) {
 		struct vring_used_elem* ur = v->used->ring;
 		for (i=0; i<v->num / 8; i++) {
 			seq_printf(s, "USED[%04x:%04x] : %04x(s:%04x) %04x(s:%04x) %04x(s:%04x) "
@@ -507,7 +507,7 @@ static char * vop_stat_debug_show(struct vop_dev_common *cdev,
 
 	tmp += snprintf(tmp, end - tmp, "ring prepare ");
 	for (i=0; i<KVEC_BUF_NUM; ++i) {
-		if (cdev->kvec_buff.remote_write_kvecs.rings) {
+		if (1) { /* rings[] is an array; upstream NULL check was always true */
 			tmp += snprintf(tmp, end - tmp, " [%i:(s%5u)]: %-12u", i,
 				cdev->kvec_buff.remote_write_kvecs.rings[i].send_max_size_local,
 				cdev->kvec_buff.remote_write_kvecs.rings[i].stats_num);

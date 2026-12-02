@@ -18,13 +18,13 @@
 # Intel VCA Scripts.
 #
 
-cmake_minimum_required (VERSION 2.8)
+cmake_minimum_required (VERSION 3.10)
 
 # project name
 project (ValleyVistaApps)
 
 if(NOT DEFINED OS)
-    set(OS "CENTOS")
+    set(OS "UBUNTU")
     message(STATUS "Setting OS value by default!")
 endif()
 if(NOT DEFINED PKG_VER)
@@ -72,7 +72,7 @@ endif()
 
 # getting ValleyVistaModules path
 if(NOT DEFINED MODULES_SRC)
-    set(MODULES_SRC "${PROJECT_SOURCE_DIR}/../ValleyVistaModules")
+    set(MODULES_SRC "${PROJECT_SOURCE_DIR}/../modules")
     message(STATUS "Using default MODULES_SRC value!")
 endif()
 if(EXISTS "${MODULES_SRC}" AND IS_DIRECTORY "${MODULES_SRC}")
@@ -87,7 +87,9 @@ message(STATUS "OS = ${OS}")
 set(Boost_DEBUG OFF)
 
 set(Boost_USE_STATIC_LIBS ON)
-set(Boost_USE_STATIC_RUNTIME ON)
+# Static runtime is a Windows/MSVC concept; Boost >= 1.70 CMake configs on
+# Ubuntu reject it, so link Boost statically but with the normal C++ runtime.
+set(Boost_USE_STATIC_RUNTIME OFF)
 if("x_${OS}" STREQUAL "x_CENTOS")
 	#set(Boost_USE_MULTITHREADED ON)	# CentOS: boots MT-safe library in libboost-thread-dev is boost-thread-mt.*
 elseif("x_${OS}" STREQUAL "x_UBUNTU" OR "x_${OS}" STREQUAL "x_DEBIAN")

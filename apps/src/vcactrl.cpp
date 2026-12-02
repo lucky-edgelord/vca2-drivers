@@ -31,6 +31,7 @@
 #include <errno.h>
 #include <sys/ioctl.h>
 #include <string.h>
+#include <stdarg.h>
 
 #include <boost/thread/thread.hpp>
 #include <boost/interprocess/sync/file_lock.hpp>
